@@ -67,15 +67,15 @@ jobs:
           umask 077 && printf '%s\n' "$KEY" > "$RUNNER_TEMP/snowflake_key.p8"
           echo "SNOWFLAKE_PRIVATE_KEY_PATH=$RUNNER_TEMP/snowflake_key.p8" >> "$GITHUB_ENV"
 
+      - run: scripts/run_dag.sh velib_pipeline
       - if: inputs.archive
         run: scripts/run_dag.sh velib_archive
-      - run: scripts/run_dag.sh velib_pipeline
 
       - name: Keep the new landing files, even when a later step failed
         if: always()
         working-directory: landing
         run: |
-          git add status info $(test -d forecasts && echo forecasts)
+          for d in status info forecasts; do if [ -d "$d" ]; then git add "$d"; fi; done
           git diff --cached --quiet && exit 0
           git commit -q -m "landing $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q origin HEAD:landing
