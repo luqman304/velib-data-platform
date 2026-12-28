@@ -1,0 +1,40 @@
+version: 2
+models:
+  - name: dim_station_history
+    description: All versions of every station, with the period each was valid.
+    data_tests:
+      - unique_together: {arguments: {columns: [station_code, version]}}
+    columns:
+      - {name: station_code, data_tests: [not_null]}
+      - {name: valid_from, data_tests: [not_null]}
+  - name: dim_station
+    description: Stations as they are now.
+    columns:
+      - {name: station_code, data_tests: [unique, not_null]}
+      - {name: station_name, data_tests: [not_null]}
+      - {name: has_held_bikes, data_tests: [not_null]}
+  - name: fct_station_availability
+    description: Clean availability, one row per station and snapshot. Unreliable counts are empty, not guessed.
+    data_tests:
+      - unique_together: {arguments: {columns: [observed_at, station_code]}}
+    columns:
+      - name: station_code
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_station'), field: station_code}}
+      - {name: fill_rate, data_tests: [between: {arguments: {min: 0, max: 1}}]}
+      - {name: local_hour, data_tests: [not_null, between: {arguments: {min: 0, max: 23}}]}
+      - {name: is_reliable, data_tests: [not_null]}
+  - name: fct_network_snapshot
+    description: The whole network at each snapshot.
+    columns:
+      - {name: observed_at, data_tests: [unique, not_null]}
+      - {name: stations, data_tests: [between: {arguments: {min: 1000, max: 2500}}]}
+      - {name: bikes, data_tests: [not_null]}
+  - name: mart_station_usual_day
+    description: Usual fill and risk of an empty station, by three-hour block.
+    data_tests:
+      - unique_together: {arguments: {columns: [station_code, is_weekend, from_hour]}}
+    columns:
+      - {name: avg_fill_rate, data_tests: [between: {arguments: {min: 0, max: 1}}]}
+      - {name: empty_share, data_tests: [between: {arguments: {min: 0, max: 1}}]}

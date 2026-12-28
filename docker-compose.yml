@@ -1,0 +1,23 @@
+# docker compose up --build, then open http://localhost:8080 (Airflow) and http://localhost:8000 (dashboard).
+# The admin password is printed in the Airflow log at the first start.
+services:
+  airflow:
+    build: {context: ., dockerfile: Dockerfile.airflow}
+    command: standalone
+    ports: ["8080:8080"]
+    environment:
+      VELIB_WAREHOUSE: ${VELIB_WAREHOUSE:-duckdb}
+      SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT:-}
+      SNOWFLAKE_USER: ${SNOWFLAKE_USER:-}
+      SNOWFLAKE_PRIVATE_KEY_PATH: /opt/velib/.secrets/snowflake_key.p8
+    volumes:
+      - landing:/opt/velib/landing
+      - serving:/opt/velib/serving
+      - warehouse:/opt/velib/warehouse
+      - ./.secrets:/opt/velib/.secrets:ro
+  dashboard:
+    build: .
+    ports: ["8000:8000"]
+    environment: {VELIB_BUNDLE_PATH: /serving/bundle.tar.gz}
+    volumes: ["serving:/serving:ro"]
+volumes: {landing: {}, serving: {}, warehouse: {}}

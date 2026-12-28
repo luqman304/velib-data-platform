@@ -1,0 +1,14 @@
+name: velib
+version: "1.0"
+profile: velib
+model-paths: [models]
+macro-paths: [macros]
+test-paths: [tests]
+flags:
+  send_anonymous_usage_stats: false
+models:
+  velib:
+    staging: {+schema: staging, +materialized: view}
+    marts: {+schema: marts, +materialized: table}
+    monitoring: {+schema: monitoring, +materialized: table}
+    archive: {+schema: archive, +materialized: table, +tags: [archive]}

@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: velib-data-platform
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /healthz

@@ -1,0 +1,29 @@
+version: 2
+models:
+  - name: stg_station_status
+    description: Typed, de-duplicated station snapshots.
+    data_tests:
+      - unique_together: {arguments: {columns: [observed_at, station_code]}}
+    columns:
+      - {name: observed_at, data_tests: [not_null]}
+      - {name: station_code, data_tests: [not_null]}
+      - {name: bikes, data_tests: [not_null, between: {arguments: {min: 0, max: 200}}]}
+      - {name: free_docks, data_tests: [not_null, between: {arguments: {min: 0, max: 500}}]}
+      - {name: reported_at, data_tests: [not_null]}
+  - name: stg_station_information
+    description: Station list versions.
+    data_tests:
+      - unique_together: {arguments: {columns: [seen_at, station_code]}}
+    columns:
+      - {name: station_name, data_tests: [not_null]}
+      - {name: capacity, data_tests: [not_null, between: {arguments: {min: 0, max: 500}}]}  # event stations reach 410
+      - {name: lat, data_tests: [between: {arguments: {min: 48.6, max: 49.1}}]}
+      - {name: lon, data_tests: [between: {arguments: {min: 2.0, max: 2.7}}]}
+  - name: stg_forecasts
+    description: Published forecasts, one per origin, station and horizon.
+    data_tests:
+      - unique_together: {arguments: {columns: [origin_at, station_code, horizon_h]}}
+    columns:
+      - {name: predicted_bikes, data_tests: [not_null, between: {arguments: {min: 0, max: 200}}]}
+      - {name: p_no_bike, data_tests: [not_null, between: {arguments: {min: 0, max: 1}}]}
+      - {name: horizon_h, data_tests: [between: {arguments: {min: 3, max: 24}}]}

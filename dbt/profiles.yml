@@ -1,0 +1,19 @@
+velib:
+  target: "{{ env_var('VELIB_WAREHOUSE', 'duckdb') }}"
+  outputs:
+    duckdb:
+      type: duckdb
+      path: "{{ env_var('VELIB_DUCKDB', '../warehouse/velib.duckdb') }}"
+      schema: main
+      threads: 4
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', '') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', '') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', '') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'VELIB_PIPELINE') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'VELIB_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'VELIB') }}"
+      schema: main
+      threads: 4
+      query_tag: velib-platform

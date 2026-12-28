@@ -1,0 +1,89 @@
+name: pipeline
+
+# Runs the Airflow DAG once an hour, as far as GitHub's scheduler allows. A runner starts empty, so the
+# landing files and the published results live on two branches of this repository:
+#   landing  every raw snapshot and forecast, append-only
+#   serving  the current model and the bundle the dashboard downloads, always a single commit
+
+on:
+  schedule:
+    - cron: "43 * * * *"
+  workflow_dispatch:
+    inputs:
+      archive:
+        description: Also reload the 2020-21 archive (11 million rows)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+env:
+  VELIB_WAREHOUSE: ${{ vars.VELIB_WAREHOUSE || 'duckdb' }}
+  SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+  SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - uses: actions/cache@v4
+        id: envs
+        with:
+          path: |
+            .venv
+            .venv-airflow
+          key: envs-${{ runner.os }}-${{ hashFiles('pyproject.toml', 'scripts/install.sh') }}
+      - if: steps.envs.outputs.cache-hit != 'true'
+        run: scripts/install.sh
+
+      - name: Bring back the landing files and the current model
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin landing; then
+            git fetch -q --depth=1 origin landing && git worktree add -B landing landing origin/landing
+          else
+            git worktree add --orphan -b landing landing
+          fi
+          mkdir -p serving
+          if git ls-remote --exit-code --heads origin serving; then
+            git fetch -q --depth=1 origin serving && git archive origin/serving | tar -x -C serving
+          fi
+
+      - name: Snowflake key
+        if: env.VELIB_WAREHOUSE == 'snowflake'
+        env:
+          KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+        run: |
+          umask 077 && printf '%s\n' "$KEY" > "$RUNNER_TEMP/snowflake_key.p8"
+          echo "SNOWFLAKE_PRIVATE_KEY_PATH=$RUNNER_TEMP/snowflake_key.p8" >> "$GITHUB_ENV"
+
+      - if: inputs.archive
+        run: scripts/run_dag.sh velib_archive
+      - run: scripts/run_dag.sh velib_pipeline
+
+      - name: Keep the new landing files, even when a later step failed
+        if: always()
+        working-directory: landing
+        run: |
+          git add status info $(test -d forecasts && echo forecasts)
+          git diff --cached --quiet && exit 0
+          git commit -q -m "landing $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin HEAD:landing
+
+      - name: Publish
+        run: |
+          cd serving && rm -rf bundle && git init -q -b serving
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -q -m "published $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" serving

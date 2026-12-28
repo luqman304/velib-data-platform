@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vélib' in the next 24 hours</title>
+<meta name="description" content="Live Vélib' stations in Paris, a forecast for the next 24 hours and how accurate it has been.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%23257de0'/></svg>">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Vélib' in the next 24 hours</h1>
+  <nav aria-label="Sections">
+    <a href="#map">Map</a><a href="#accuracy">Accuracy</a><a href="#pipeline">Pipeline</a>
+  </nav>
+</header>
+<main>
+<section id="v-map" class="view">
+  <div class="mapbar">
+    <label for="when">Show bikes</label>
+    <input id="when" type="range" min="2" max="24" value="2" step="1" aria-describedby="whenText">
+    <output id="whenText" for="when">now</output>
+    <input id="search" type="search" list="names" placeholder="Find a station" aria-label="Find a station">
+    <datalist id="names"></datalist>
+  </div>
+  <div class="mapwrap">
+    <div id="leaflet" aria-label="Map of Vélib' stations"></div>
+    <div id="legend"></div>
+    <aside id="panel" hidden></aside>
+  </div>
+  <p id="status" class="note" role="status">Loading stations. The first visit can take a minute while the server wakes up.</p>
+</section>
+<section id="v-accuracy" class="view" hidden></section>
+<section id="v-pipeline" class="view" hidden></section>
+</main>
+<div id="tip" hidden></div>
+<script src="vendor/leaflet.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

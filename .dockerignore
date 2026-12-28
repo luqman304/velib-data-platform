@@ -1,0 +1,13 @@
+.venv*
+.git
+.env
+.secrets
+landing
+serving
+warehouse
+airflow-home
+dbt/target
+dbt/logs
+tests
+**/__pycache__
+**/*.egg-info

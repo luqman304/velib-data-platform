@@ -1,0 +1,42 @@
+version: 2
+models:
+  - name: fct_forecast_outcome
+    description: Published forecasts matched with what really happened.
+    data_tests:
+      - unique_together: {arguments: {columns: [origin_at, station_code, horizon_h]}}
+    columns:
+      - {name: actual_bikes, data_tests: [not_null]}
+      - {name: abs_error, data_tests: [not_null]}
+  - name: mart_forecast_accuracy
+    description: Live accuracy by day and horizon, against "nothing changes".
+    data_tests:
+      - unique_together: {arguments: {columns: [day, band]}}
+    columns:
+      - {name: mae, data_tests: [not_null]}
+  - name: mart_snapshot_coverage
+    description: How often the feed was sampled each day.
+    columns:
+      - {name: day, data_tests: [unique, not_null]}
+unit_tests:
+  - name: forecast_is_checked_against_the_closest_snapshot
+    model: fct_forecast_outcome
+    given:
+      - input: ref('stg_forecasts')
+        rows:
+          - &f {origin_at: "2026-12-01 08:00:00", target_at: "2026-12-01 11:00:00", station_code: a, horizon_h: 3, predicted_bikes: 6, p_no_bike: 0.1, model_version: m}
+          - {<<: *f, target_at: "2026-12-01 14:00:00", horizon_h: 6}
+      - input: ref('fct_network_snapshot')
+        rows:
+          - {observed_at: "2026-12-01 08:00:00"}
+          - {observed_at: "2026-12-01 10:40:00"}
+          - {observed_at: "2026-12-01 11:10:00"}
+          - {observed_at: "2026-12-01 14:31:00"}
+      - input: ref('fct_station_availability')
+        rows:
+          - {observed_at: "2026-12-01 08:00:00", station_code: a, bikes: 9}
+          - {observed_at: "2026-12-01 10:40:00", station_code: a, bikes: 1}
+          - {observed_at: "2026-12-01 11:10:00", station_code: a, bikes: 4}
+          - {observed_at: "2026-12-01 14:31:00", station_code: a, bikes: 6}
+    expect:
+      rows:
+        - {horizon_h: 3, observed_at: "2026-12-01 11:10:00", actual_bikes: 4, abs_error: 2, abs_error_no_change: 5}

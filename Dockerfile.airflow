@@ -1,0 +1,16 @@
+# Airflow with its scheduler and web page. The project gets its own Python environment, because dbt and
+# Airflow pin conflicting versions of the same libraries.
+FROM apache/airflow:3.4.1-python3.11
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /opt/velib && chown airflow /opt/velib
+USER airflow
+WORKDIR /opt/velib
+COPY --chown=airflow pyproject.toml ./
+COPY --chown=airflow src ./src
+RUN python -m venv .venv && .venv/bin/pip install --no-cache-dir '.[pipeline]'
+COPY --chown=airflow dags ./dags
+COPY --chown=airflow dbt ./dbt
+RUN mkdir -p landing serving warehouse
+ENV VELIB_ROOT=/opt/velib PYTHONPATH=/opt/velib/dags \
+    AIRFLOW__CORE__DAGS_FOLDER=/opt/velib/dags AIRFLOW__CORE__LOAD_EXAMPLES=False

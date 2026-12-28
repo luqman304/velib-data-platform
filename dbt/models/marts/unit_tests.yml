@@ -1,0 +1,39 @@
+version: 2
+unit_tests:
+  - name: closed_and_silent_stations_have_no_count
+    model: fct_station_availability
+    overrides: {macros: {is_incremental: false}}
+    given:
+      - input: ref('stg_station_status')
+        rows:
+          - &ok {observed_at: "2026-12-01 08:00:00", station_code: a, reported_at: "2026-12-01 07:50:00", mechanical_bikes: 3, ebikes: 2, bikes: 5, free_docks: 5, is_renting: true, is_returning: true, loaded_at: "2026-12-01 08:01:00"}
+          - {<<: *ok, station_code: b, is_renting: false}
+          - {<<: *ok, station_code: c, reported_at: "2026-11-29 07:50:00"}
+      - input: ref('dim_station_history')
+        rows:
+          - {station_code: a, capacity: 10, valid_from: "2026-11-01 00:00:00", valid_to: null}
+          - {station_code: b, capacity: 10, valid_from: "2026-11-01 00:00:00", valid_to: null}
+          - {station_code: c, capacity: 10, valid_from: "2026-11-01 00:00:00", valid_to: null}
+    expect:
+      rows:
+        - {station_code: a, bikes: 5, fill_rate: 0.5, is_reliable: true, local_hour: 9}
+        - {station_code: b, bikes: null, fill_rate: null, is_reliable: false, local_hour: 9}
+        - {station_code: c, bikes: null, fill_rate: null, is_reliable: false, local_hour: 9}
+  - name: capacity_is_the_one_valid_at_the_time
+    model: fct_station_availability
+    overrides: {macros: {is_incremental: false}}
+    given:
+      - input: ref('stg_station_status')
+        rows:
+          - &s {observed_at: "2026-10-01 08:00:00", station_code: a, reported_at: "2026-10-01 07:50:00", mechanical_bikes: 5, ebikes: 5, bikes: 10, free_docks: 5, is_renting: true, is_returning: true, loaded_at: "2026-12-01 08:01:00"}
+          - {<<: *s, observed_at: "2026-11-15 08:00:00", reported_at: "2026-11-15 07:50:00"}
+          - {<<: *s, observed_at: "2026-12-15 08:00:00", reported_at: "2026-12-15 07:50:00"}
+      - input: ref('dim_station_history')
+        rows:
+          - {station_code: a, capacity: 20, valid_from: "2026-11-01 00:00:00", valid_to: "2026-12-01 00:00:00"}
+          - {station_code: a, capacity: 40, valid_from: "2026-12-01 00:00:00", valid_to: null}
+    expect:
+      rows:
+        - {observed_at: "2026-10-01 08:00:00", capacity: 20, fill_rate: 0.5}
+        - {observed_at: "2026-11-15 08:00:00", capacity: 20, fill_rate: 0.5}
+        - {observed_at: "2026-12-15 08:00:00", capacity: 40, fill_rate: 0.25}
