@@ -79,9 +79,10 @@ Tests: `.venv/bin/pytest` and `.venv/bin/ruff check .`
 
 ### On Snowflake
 
-1. `scripts/snowflake_key.sh` creates a key pair in `.secrets/`, which Git ignores.
-2. Run [`snowflake/setup.sql`](snowflake/setup.sql) in a worksheet with the public key pasted in. It creates a
-   small warehouse with a monthly limit, a role that can reach only this database, and a service user.
+1. `scripts/snowflake_key.sh` creates a key pair in `.secrets/`, which Git ignores, and a copy of
+   [`snowflake/setup.sql`](snowflake/setup.sql) with the public key filled in.
+2. Run `.secrets/setup.sql` in a Snowflake worksheet. It creates a small warehouse with a monthly limit, a
+   role that can reach only this database, and a service user.
 3. Set `VELIB_WAREHOUSE=snowflake`, `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER` and `SNOWFLAKE_PRIVATE_KEY_PATH`,
    then run the same DAG.
 

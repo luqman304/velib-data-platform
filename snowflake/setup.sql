@@ -1,5 +1,5 @@
 -- Run once, as ACCOUNTADMIN, in a Snowflake worksheet. Everything the pipeline may touch is created here.
--- Replace <PUBLIC_KEY> with the text in .secrets/snowflake_key.pub, without its first and last line.
+-- scripts/snowflake_key.sh writes a copy of this file with the public key filled in.
 use role accountadmin;
 
 -- Smallest size, asleep after a minute without queries, and stopped for the month at 20 credits.
