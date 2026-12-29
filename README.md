@@ -7,7 +7,7 @@ or **Snowflake**, with the same models and tests on both.
 
 **Live:** https://velib-data-platform.onrender.com (free hosting: the first visit can take a minute)
 
-![Map of the stations with one station's forecast](docs/map.jpg)
+![The live site: stations around Bastille, and one station's bikes with the forecast for the next 24 hours](docs/live.jpg)
 
 ## Results
 
